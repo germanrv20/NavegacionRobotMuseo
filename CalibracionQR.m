@@ -1,7 +1,7 @@
 clear; clc; close all;
 
-N_odo = 50;      % Número de repeticiones para odometría
-N_sens = 200;    % Número de muestras estáticas para sensores
+N_odo = 200;      % Número de repeticiones para odometría
+N_sens = 500;    % Número de muestras estáticas para sensores
 dt = 0.1;        % Paso de tiempo (s)
 
 %% 1. CALIBRACIÓN DE ODOMETRÍA LINEAL (Avance recto)
@@ -9,7 +9,7 @@ err_d = zeros(N_odo, 1);
 d_real_total = zeros(N_odo, 1);
 
 for k = 1:N_odo
-    apoloPlaceMRobot('Marvin', [2.0, 2.5, 0], 0);
+    apoloPlaceMRobot('Marvin', [2, 2.5, 0], 0);
     apoloResetOdometry('Marvin', [0, 0, 0]);
     apoloUpdate();
     
@@ -88,12 +88,26 @@ for k = 1:N_sens
     us_frontal(k) = us(1);
 end
 
+% Guardar parametros para ser utilizados
+alpha_d = var_d_por_metro;
+alpha_th = var_th_por_rad;
+valid = lm_dist > 0;% Eliminar muestras no válidas antes de guardar las varianzas
+dist_v = lm_dist(valid);
+ang_v  = lm_ang(valid);
+R_dist = var(dist_v);
+R_ang = var(ang_v);
+R_laser = var(laser_haz_central);
+R_us = var(us_frontal);
+
+
+save('parametros_calibracion.mat','alpha_d', 'alpha_th', 'R_dist', 'R_ang');
+
 %% 4. RESULTADOS Y GRÁFICAS PARA LA MEMORIA
 fprintf('=== RESULTADOS DE CALIBRACIÓN ===\n');
 fprintf('Varianza odométrica lineal (alpha_d):   %.6e m^2/m\n', var_d_por_metro);
 fprintf('Varianza odométrica angular (alpha_th): %.6e rad^2/rad\n', var_th_por_rad);
-fprintf('Varianza distancia baliza (R_dist):     %.6e m^2\n', var(lm_dist));
-fprintf('Varianza ángulo baliza (R_ang):         %.6e rad^2\n', var(lm_ang));
+fprintf('Varianza distancia baliza (R_dist):     %.6e m^2\n', var(dist_v));
+fprintf('Varianza ángulo baliza (R_ang):         %.6e rad^2\n', var(ang_v));
 fprintf('Varianza láser nube puntos (R_laser):   %.6e m^2\n', var(laser_haz_central));
 fprintf('Varianza ultrasonido frontal (R_us):    %.6e m^2\n', var(us_frontal));
 
