@@ -58,6 +58,24 @@ fprintf('\nConstruyendo mapa de ocupacion...\n');
 
 balizasMapa = construirMapaBalizas();
 
+%% 3b. Filtrar puntos que caen en celdas ocupadas en el mapa inflado
+[nF, nC] = size(ocupacionInflada);
+
+[col, fil] = MetrosAPixeles(puntosXY, mapa, resolucion);  
+
+dentro    = fil>=1 & fil<=nF & col>=1 & col<=nC;
+invalidos = true(numPuntos,1);                              
+idx       = sub2ind([nF nC], fil(dentro), col(dentro));
+invalidos(dentro) = ocupacionInflada(idx) ~= 0;
+
+for k = find(invalidos)'
+    fprintf('Punto %d [%.2f, %.2f] NO es libre\n', k, puntosXY(k,:));
+end
+fprintf('%d de %d puntos invalidos\n', sum(invalidos), numPuntos);
+
+puntosXY  = puntosXY(~invalidos,:);
+numPuntos = size(puntosXY,1);
+
 %% 4. Inicializar EKF
 
 fprintf('\nInicializando robot y odometria...\n');
@@ -122,9 +140,15 @@ try
 
         fprintf('Calculando ruta A* hasta el punto %d...\n', p);
 
-        [caminoXY, info] = planificador( ...
-            ocupacionInflada, Xk(1:2)', ...
-            objetivoXY, mapa, resolucion);
+        try
+            [caminoXY, info] = planificador( ...
+                ocupacionInflada, Xk(1:2)', ...
+                objetivoXY, mapa, resolucion);
+        catch ME
+            fprintf('Punto %d omitido: %s\n', p, ME.message);
+            informacionRutas{p} = struct('encontrado', false);
+            continue;
+        end
 
         encontrado = isfield(info,'encontrado') && ...
                      info.encontrado && ~isempty(caminoXY);
@@ -203,19 +227,39 @@ try
             apoloUpdate();
             pause(0.01);
 
-            % Comprobar colision
             if ~movimientoCorrecto
 
-                colision = true;
+    colision = true;
 
-                motivoParada = sprintf( ...
-                    'Colision durante el desplazamiento al punto %d', p);
+    poseError = apoloGetLocationMRobot(cfgNav.nombreRobot);
 
-                fprintf('\n%s.\n', motivoParada);
+    motivoParada = sprintf( ...
+        'Movimiento rechazado en el punto %d', p);
 
-                break;
+    fprintf('\n============================================\n');
+    fprintf('MOVIMIENTO RECHAZADO POR APOLO\n');
+    fprintf('============================================\n');
 
-            end
+    fprintf('Punto actual: %d de %d\n', p, numPuntos);
+
+    fprintf('Posicion del robot:\n');
+    fprintf('X = %.3f m\n', poseError(1));
+    fprintf('Y = %.3f m\n', poseError(2));
+
+    fprintf('Velocidad solicitada:\n');
+    fprintf('v = %.3f m/s\n', v);
+    fprintf('omega = %.3f rad/s\n', omega);
+
+    fprintf('Error hasta el destino: %.3f m\n', errorDestino);
+
+    fprintf(['Posibles causas: colision con un objeto ' ...
+             'o ausencia de suelo.\n']);
+
+    fprintf('============================================\n');
+
+    break;
+
+end
 
             % Mostrar estado periodicamente
             if mod(iterGlobal,cfgNav.mostrarEstadoCada) == 0
