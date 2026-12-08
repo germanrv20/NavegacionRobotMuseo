@@ -1,10 +1,4 @@
 @"
 *.asv
-*.mlsave
-*.mex*
-*.slxc
-.DS_Store
-Thumbs.db
-*.swp
-*~
+
 "@ | Set-Content -Path .gitignore -Encoding Ascii
