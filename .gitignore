@@ -1,11 +1,10 @@
-# Archivos de autoguardado y temporales de MATLAB
+@"
 *.asv
 *.mlsave
 *.mex*
 *.slxc
-
-# Archivos del sistema y del editor
 .DS_Store
 Thumbs.db
 *.swp
 *~
+"@ | Set-Content -Path .gitignore -Encoding Ascii
