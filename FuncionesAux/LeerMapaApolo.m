@@ -87,10 +87,6 @@ for k = 1:numCaras
 end
 
 %% 5. Guardar contorno principal
-
-% En este formato, la primera cara suele contener el contorno
-% general del escenario expresado directamente en coordenadas globales.
-
 mapa.limite = mapa.caras(1).verticesGlobales;
 
 %% 6. Calcular dimensiones a partir de la geometría
