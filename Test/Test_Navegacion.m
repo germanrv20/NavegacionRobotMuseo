@@ -9,8 +9,8 @@ cfgNav.nombreRobot = 'Marvin';
 cfgNav.nombreLaser = 'LMS100';
 
 cfgNav.dt = 0.10;
-cfgNav.velocidadLineal = 0.16;
-cfgNav.velocidadAngularMax = 0.55;
+cfgNav.velocidadLineal = 0.30;
+cfgNav.velocidadAngularMax = 0.85;
 cfgNav.KpAngular = 1.8;
 cfgNav.umbralGiro = 0.65;
 cfgNav.radioLlegada = 0.15;
@@ -454,10 +454,6 @@ resultados.distanciaReal = distanciaReal;
 resultados.distanciaAStar = info.distancia;
 resultados.errorFinalReal = errorFinalReal;
 resultados.tiempoTotal = tiempoTotal;
-
-save('resultados_test_navegacion.mat','resultados');
-
-fprintf('\nResultados guardados en resultados_test_navegacion.mat\n');
 
 
 %% FUNCION AUXILIAR
