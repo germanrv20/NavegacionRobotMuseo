@@ -1,10 +1,12 @@
 
-load('parametros_calibracion.mat');
+raizProyecto = fileparts(fileparts(mfilename('fullpath')));
+addpath(genpath(raizProyecto));
+load(fullfile(raizProyecto, 'parametros_calibracion.mat'));
 
 clc;
 
 %% 1. Configuracion
-cfgNav.nombreMapa = 'MapaMuseo.xml';
+cfgNav.nombreMapa = fullfile(raizProyecto, 'MapaMuseo.xml');
 cfgNav.nombreRobot = 'Marvin';
 cfgNav.nombreLaser = 'LMS100';
 
@@ -85,34 +87,19 @@ fprintf('Ruta encontrada: %.2f m, %d puntos.\n', ...
     info.distancia, size(caminoXY, 1));
 
 
-%% 5. Inicializar registro de datos
-
-% Trayectoria real obtenida directamente de Apolo.
+%% 5. Registro de datos
 trayectoriaReal = [];
-
-% Trayectoria estimada mediante el EKF.
 trayectoriaEKF = [];
-
-% Orientaciones reales y estimadas.
 orientacionReal = [];
 orientacionEKF = [];
-
-% Tiempo de cada muestra.
 tiempoSimulado = [];
 tiempoEjecucion = [];
-
-% Velocidades ordenadas al controlador.
 velocidadLineal = [];
 velocidadAngular = [];
-
-% Error de posicion entre Apolo y EKF.
 errorEKF = [];
-
-% Distancia de cada posicion real a la ruta A*.
 errorRuta = [];
 
-
-%% 6. Navegacion con EKF y seguimiento de A*
+%% 6. Bucle de navegacion (EKF + seguimiento de ruta)
 
 fprintf('\nIniciando movimiento de Marvin en Apolo...\n');
 
@@ -251,34 +238,17 @@ errorRutaFinal = distanciaPuntoRuta(posicionFinalReal, caminoXY);
 errorRuta(end+1,1) = errorRutaFinal;
 
 
-%% 8. Calcular metricas
-
-% Error medio respecto a la ruta A*.
+%% 8. Metricas
 errorMedioRuta = mean(errorRuta);
-
-% Error RMS respecto a la ruta A*.
 errorRMSRuta = sqrt(mean(errorRuta.^2));
-
-% Maxima desviacion respecto a A*.
 errorMaxRuta = max(errorRuta);
 
-% Error RMS entre posicion real y estimacion EKF.
 errorRMSEKF = sqrt(mean(errorEKF.^2));
-
-% Error medio de localizacion.
 errorMedioEKF = mean(errorEKF);
-
-% Error maximo de localizacion.
 errorMaxEKF = max(errorEKF);
 
-% Error angular EKF.
-errorAngularEKF = atan2( ...
-    sin(orientacionReal-orientacionEKF), ...
-    cos(orientacionReal-orientacionEKF));
-
+errorAngularEKF = atan2(sin(orientacionReal-orientacionEKF), cos(orientacionReal-orientacionEKF));
 errorRMSAngular = sqrt(mean(errorAngularEKF.^2));
-
-% Tiempo total.
 tiempoTotal = toc;
 
 

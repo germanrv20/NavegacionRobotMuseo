@@ -3,37 +3,23 @@ clear;
 clc;
 close all;
 
-%% ============================================================
-%  CALIBRACION DE ODOMETRIA Y SENSORES - MARVIN
-%  Mapa: MapaMuseo(1).xml
-% =============================================================
+%% Calibracion de odometria y LiDAR LMS100 en Apolo (MapaMuseo.xml)
+
+raizProyecto = fileparts(mfilename('fullpath'));
+addpath(genpath(raizProyecto));
 
 N_odo = 100;
 N_sens = 200;
 dt = 0.1;
 
-%% 1. POSICIONES DE CALIBRACION
-
-% Zona despejada para calibracion lineal y angular
 pos_lineal = [2.0, 6.0, 0];
 pos_angular = [2.0, 6.0, 0];
-
-% Posicion de calibracion de sensores
-% LM10 esta situada en (9,9)
 pos_sensores = [9.0, 6.0, 0];
 theta_sensores = pi/2;
+id_objetivo = 10; % LM10 en (9,9)
 
-% Identificador de la baliza que utilizaremos
-id_objetivo = 10;
-
-%% 2. CALIBRACION DE ODOMETRIA LINEAL
-
-% Tres distancias aproximadas:
-% 16 pasos -> 0.52 m
-% 31 pasos -> 1.015 m
-% 62 pasos -> 2.015 m
-
-n_pasos_nivel = [16 31 62];
+%% Calibracion de odometria lineal
+n_pasos_nivel = [16 31 62]; % ~0.52 m, ~1.02 m, ~2.02 m
 nL = numel(n_pasos_nivel);
 
 err_d = nan(N_odo, nL);
@@ -129,7 +115,7 @@ end
 alpha_d = (d_medio' * var_d) / ...
           (d_medio' * d_medio);
 
-%% 4. CALIBRACION DE ODOMETRIA ANGULAR
+%% Calibracion de odometria angular
 
 err_th = nan(N_odo,1);
 th_real_total = nan(N_odo,1);
@@ -195,15 +181,11 @@ end
 alpha_th = var(err_th(ok_th)) / ...
            mean(th_real_total(ok_th));
 
-%% 5. CALIBRACION DE SENSORES CON LM10
-
-% Colocar el robot en (9,6), mirando hacia LM10 (9,9)
+%% Calibracion del LiDAR LMS100 con LM10
 apoloPlaceMRobot('Marvin', pos_sensores, theta_sensores);
-
 apoloUpdate();
 pause(1);
 
-% Comprobar que LM10 se detecta antes de comenzar
 lm_inicial = apoloGetLaserLandMarks('LMS100');
 
 fprintf('\nBalizas detectadas inicialmente:\n');
@@ -224,7 +206,6 @@ lm_dist = nan(N_sens,1);
 lm_ang = nan(N_sens,1);
 
 laser_haz_central = nan(N_sens,1);
-us_frontal = nan(N_sens,1);
 
 for k = 1:N_sens
 
@@ -255,19 +236,9 @@ for k = 1:N_sens
 
     end
 
-    %% Medida del sensor ultrasonico frontal
-
-    us = apoloGetAllultrasonicSensors('Marvin');
-
-    if ~isempty(us)
-
-        us_frontal(k) = us(1);
-
-    end
-
 end
 
-%% 6. CALCULO DE LAS MATRICES DE RUIDO
+%% Calculo de varianzas y guardado
 
 % Filtrar medidas validas de LM10
 valid_lm = isfinite(lm_dist) & ...
@@ -312,29 +283,12 @@ else
 
 end
 
-%% Filtrar medidas validas de ultrasonidos
-
-us_valid = us_frontal( ...
-    isfinite(us_frontal) & ...
-    us_frontal > 0);
-
-if numel(us_valid) < 2
-
-    warning('No hay suficientes medidas validas de ultrasonidos.');
-    R_us = NaN;
-
-else
-
-    R_us = var(us_valid);
-
-end
-
 %% 7. GUARDAR PARAMETROS
 
-save('parametros_calibracion.mat', ...
+save(fullfile(raizProyecto, 'parametros_calibracion.mat'), ...
     'alpha_d', 'alpha_th', ...
     'R_dist', 'R_ang', ...
-    'R_laser', 'R_us');
+    'R_laser');
 
 %% 8. MOSTRAR RESULTADOS
 
@@ -346,11 +300,10 @@ fprintf('\nODOMETRIA:\n');
 fprintf('Alpha_d:  %.6e m^2/m\n', alpha_d);
 fprintf('Alpha_th: %.6e rad^2/rad\n', alpha_th);
 
-fprintf('\nSENSORES:\n');
+fprintf('\nSENSORES (LIDAR LMS100):\n');
 fprintf('R_dist:  %.6e m^2\n', R_dist);
 fprintf('R_ang:   %.6e rad^2\n', R_ang);
 fprintf('R_laser: %.6e m^2\n', R_laser);
-fprintf('R_us:    %.6e m^2\n', R_us);
 
 fprintf('\nDISTANCIAS MEDIAS:\n');
 disp(d_medio');
@@ -371,14 +324,11 @@ fprintf('\nMuestras validas de LM10: %d de %d\n', ...
 fprintf('Muestras validas laser: %d de %d\n', ...
     numel(laser_valid), N_sens);
 
-fprintf('Muestras validas ultrasonidos: %d de %d\n', ...
-    numel(us_valid), N_sens);
-
 fprintf('\nParametros guardados en parametros_calibracion.mat\n');
 
 %% 9. GRAFICAS
 
-figure('Name','Calibracion de odometria y sensores');
+figure('Name','Calibracion de odometria y LiDAR LMS100');
 
 subplot(2,3,1);
 histogram(err_d(:), 15);
@@ -410,18 +360,9 @@ grid on;
 
 subplot(2,3,5);
 if ~isempty(laser_valid)
-    histogram(laser_valid, 15);
+    histogram(laser_valid - mean(laser_valid), 15);
 end
-title('Medidas laser');
-xlabel('Distancia (m)');
-ylabel('Frecuencia');
-grid on;
-
-subplot(2,3,6);
-if ~isempty(us_valid)
-    histogram(us_valid, 15);
-end
-title('Medidas ultrasonidos');
-xlabel('Distancia (m)');
+title('Ruido haz central LiDAR');
+xlabel('Desviacion (m)');
 ylabel('Frecuencia');
 grid on;

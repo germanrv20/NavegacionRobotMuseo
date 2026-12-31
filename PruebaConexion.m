@@ -1,17 +1,15 @@
-%% Prueba conexionç
-% 1. Verificar conexión
-apoloUpdate()
+% Verificacion rapida de conexion con Apolo (odometria y LiDAR LMS100)
+apoloUpdate();
 
-% 2. Leer balizas visibles y ultrasonidos desde la posición inicial
 balizas = apoloGetLaserLandMarks('LMS100')
-ultrasonidos = apoloGetAllultrasonicSensors('Marvin')
+scanLaser = apoloGetLaserData('LMS100');
+fprintf('Haces LiDAR LMS100: %d | Dist. min: %.2f m | Dist. max: %.2f m\n', ...
+    numel(scanLaser), min(scanLaser), max(scanLaser));
 
-% 3. Mover el robot 2 segundos hacia delante (v = 0.3 m/s, w = 0 rad/s)
 for i = 1:20
     apoloMoveMRobot('Marvin', [0.3, 0.0], 0.1);
     apoloUpdate();
 end
 
-% 4. Comparar odometría (con ruido) frente a posición real (sin ruido)
 odo = apoloGetOdometry('Marvin')
 real = apoloGetLocationMRobot('Marvin')

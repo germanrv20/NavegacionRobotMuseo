@@ -1,18 +1,15 @@
-
+% Recorrido autonomo de Marvin por las 9 salas con FM2 + EKF + LookAhead
 clc;
 clear;
 close all;
 
-% Cargar mapa
-mapa = LeerMapaApolo('MapaMuseo.xml');
+raizProyecto = fileparts(fileparts(mfilename('fullpath')));
+addpath(genpath(raizProyecto));
 
-% Obtener todos los puntos de cobertura
-puntosCobertura = PuntosTotalMuseo();
+mapa = LeerMapaApolo(fullfile(raizProyecto, 'MapaMuseo.xml'));
+puntosVisita = PuntosSalasMuseo(); % Usar PuntosTotalMuseo() para cobertura densa
 
-% Seleccionar planificador y controlador
-planificador = @PlanificadorAStar;
-controlador = @ControladorLookaHead;
+planificador = @PlanificadorFM2;   % @PlanificadorAStar para comparar
+controlador  = @ControladorLookaHead;
 
-% Ejecutar navegacion por todos los puntos
-resultado = NavegarMuseo( ...
-    puntosCobertura, planificador, controlador, mapa);
+resultado = NavegarMuseo(puntosVisita, planificador, controlador, mapa);

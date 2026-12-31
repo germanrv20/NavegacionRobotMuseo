@@ -55,7 +55,13 @@ Z_est = [];
 H = [];
 R_list = {};
 
-for i = 1:length(lm.id)
+if isstruct(lm) && isfield(lm, 'id')
+    numBalizas = length(lm.id);
+else
+    numBalizas = 0;
+end
+
+for i = 1:numBalizas
 
     id_b = lm.id(i);
 
@@ -122,10 +128,9 @@ if ~isempty(Z_real)
     Xk = X_pred + Wk*Yk;
     Xk(3) = normalizarAngulo(Xk(3));
 
-    Pk = (eye(3)-Wk*H)*P_pred;
-
-    % Mantener la covarianza simetrica
-    Pk = (Pk+Pk')/2;
+    I_WH = eye(3) - Wk*H;
+    Pk = I_WH*P_pred*I_WH' + Wk*Rk*Wk';
+    Pk = 0.5*(Pk + Pk');
 
 else
 

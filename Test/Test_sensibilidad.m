@@ -1,5 +1,7 @@
 clear; clc; close all;
-load('parametros_calibracion.mat');
+raizProyecto = fileparts(fileparts(mfilename('fullpath')));
+addpath(genpath(raizProyecto));
+load(fullfile(raizProyecto, 'parametros_calibracion.mat'));
 %% 1. MAPA DE 10 BALIZAS Y PARÁMETROS CALIBRADOS BASE
 balizas_mapa = construirMapaBalizas();
 
@@ -19,7 +21,7 @@ comandos = [
     0.40,  0.00,  50;   0.00, -w90,   30;   0.40,  0.00, 145;   0.00, -w90,   30;
     0.40,  0.00,  50;   0.00,  w90,   30;   0.40,  0.00, 110;   0.00, -w90,   30;
     0.40,  0.00,  55;   0.00,  w90,   30;   0.40,  0.00, 125
-];;
+];
 
 N_total = sum(comandos(:,3));
 datos.odo  = zeros(3, N_total);
@@ -47,7 +49,7 @@ cfg_base.P0     = diag([0.2, 0.2, 0.1]);
 cfg_base.esc_Q  = 1.0;
 cfg_base.esc_R  = 1.0;
 cfg_base.modo   = 'dist_ang';
-cfg_base.ids_ok = 1:24;              % Balizas activas en el mapa
+cfg_base.ids_ok = 1:10;              % Las 10 balizas reales del mapa
 
 %% 3. EXPERIMENTO 1: INFLUENCIA DE LA COVARIANZA INICIAL P(0|0)
 % Probamos con un error inicial grande: X0 = [3.0; 1.8; 0.4]
@@ -78,9 +80,9 @@ r3b = ejecutar_ekf(datos, balizas_mapa, alpha_d, alpha_th, R_dist, R_ang, c3b);
 r3c = ejecutar_ekf(datos, balizas_mapa, alpha_d, alpha_th, R_dist, R_ang, c3c);
 
 %% 6. EXPERIMENTO 4: MODELO DE OBSERVACIÓN Y DENSIDAD DE BALIZAS EN EL MAPA
-c4a = cfg_base;                                                  % Modelo propuesto (Dist + Áng, 11 balizas)
+c4a = cfg_base;                                                  % Modelo propuesto (Dist + Áng, 10 balizas)
 c4b = cfg_base; c4b.modo = 'solo_ang';                           % Modelo ejemplo kalman.m (Solo Ángulo)
-c4c = cfg_base; c4c.ids_ok = [1, 2, 6, 15, 20, 21];              % Mapa pobre (sin balizas en Sala 2 ni Pasillo)
+c4c = cfg_base; c4c.ids_ok = [1, 3, 5, 7];                       % Mapa disperso (4 balizas reales en esquinas)
 
 r4a = ejecutar_ekf(datos, balizas_mapa, alpha_d, alpha_th, R_dist, R_ang, c4a);
 r4b = ejecutar_ekf(datos, balizas_mapa, alpha_d, alpha_th, R_dist, R_ang, c4b);
@@ -102,9 +104,9 @@ imprimir_fila('Exp 3A: R subestimada (0.01 * R_cal)',   r3a);
 imprimir_fila('Exp 3B: R calibrada   (1.00 * R_cal)',   r3b);
 imprimir_fila('Exp 3C: R sobreestimada (100 * R_cal)',  r3c);
 fprintf('-------------------------------------------------------------------------\n');
-imprimir_fila('Exp 4A: Modelo Dist+Ang (11 balizas)',   r4a);
+imprimir_fila('Exp 4A: Modelo Dist+Ang (10 balizas)',   r4a);
 imprimir_fila('Exp 4B: Modelo Solo Angulo (kalman.m)',  r4b);
-imprimir_fila('Exp 4C: Mapa disperso (solo 4 balizas)', r4c);
+imprimir_fila('Exp 4C: Mapa disperso (4 balizas)',      r4c);
 fprintf('=========================================================================\n');
 
 %% 8. GENERACIÓN DE LAS 4 FIGURAS PARA LA MEMORIA
@@ -160,7 +162,7 @@ plot(r4a.err_pos, 'b-', 'LineWidth', 1.4); hold on;
 plot(r4b.err_pos, 'r--', 'LineWidth', 1.2);
 plot(r4c.err_pos, 'g-', 'LineWidth', 1.2);
 ylabel('Error Posición (m)'); title('Comparación del Modelo de Observación y Mapa de Balizas');
-legend('Propuesto (Dist+Áng, 11 balizas)', 'Ejemplo (Solo Ángulo)', 'Mapa disperso (4 balizas)'); grid on;
+legend('Propuesto (Dist+Áng, 10 balizas)', 'Ejemplo (Solo Ángulo)', 'Mapa disperso (4 balizas)'); grid on;
 
 subplot(2,1,2);
 semilogy(r4a.traza_P, 'b-'); hold on;

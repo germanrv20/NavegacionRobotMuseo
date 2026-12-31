@@ -1,10 +1,11 @@
 
 function resultado = NavegarMuseo(puntosXY, planificador, controlador, mapa)
-% NAVEGARMUSEO
-% Navegacion secuencial de Marvin por todos los puntos de cobertura.
-% Cada vez que alcanza un punto, calcula la ruta al siguiente.
+% Navegacion secuencial de Marvin por una secuencia de puntos (EKF + planificador + controlador).
 
-load('parametros_calibracion.mat');
+raizProyecto = fileparts(mfilename('fullpath'));
+addpath(genpath(raizProyecto));
+
+load(fullfile(raizProyecto, 'parametros_calibracion.mat'));
 
 %% 1. Comprobar entradas
 
@@ -107,6 +108,8 @@ colision = false;
 terminado = false;
 
 motivoParada = 'Cobertura incompleta';
+figRuta = [];
+nombrePlanificador = func2str(planificador);
 
 %% 6. Recorrer los puntos uno a uno
 
@@ -138,7 +141,7 @@ try
 
         %% 6.1 Calcular ruta al punto actual
 
-        fprintf('Calculando ruta A* hasta el punto %d...\n', p);
+        fprintf('Calculando ruta (%s) hasta el punto %d...\n', nombrePlanificador, p);
 
         try
             [caminoXY, info] = planificador( ...
@@ -155,8 +158,31 @@ try
 
         informacionRutas{p} = info;
 
-        PlotAstar(mapa, ocupacion, Xk(1:2)', ...
-            objetivoXY, caminoXY, encontrado);
+        if isempty(figRuta) || ~ishandle(figRuta)
+            figRuta = figure('Name', sprintf('Navegacion Museo (%s)', nombrePlanificador));
+        else
+            figure(figRuta);
+            clf(figRuta);
+        end
+        imagesc([mapa.xMin mapa.xMax], [mapa.yMin mapa.yMax], ocupacion);
+        set(gca, 'YDir', 'normal'); axis equal; axis tight; grid on;
+        colormap(gca, [1 1 1; 0.15 0.15 0.18]);
+        hold on;
+        plot(puntosXY(:,1), puntosXY(:,2), 'yo', 'MarkerFaceColor', [1 0.85 0.2], 'MarkerSize', 5);
+        if ~isempty(trayectoriaEKF)
+            plot(trayectoriaEKF(:,1), trayectoriaEKF(:,2), 'g-', 'LineWidth', 1.5);
+        end
+        if encontrado
+            plot(caminoXY(:,1), caminoXY(:,2), 'r-', 'LineWidth', 2.0);
+        end
+        plot(Xk(1), Xk(2), 'ko', 'MarkerFaceColor', 'g', 'MarkerSize', 8);
+        plot(objetivoXY(1), objetivoXY(2), 'kp', 'MarkerFaceColor', 'r', 'MarkerSize', 10);
+        xlabel('X (m)'); ylabel('Y (m)');
+        title(sprintf('%s | Tramo %d/%d -> [%.2f, %.2f]', ...
+            nombrePlanificador, p, numPuntos, objetivoXY(1), objetivoXY(2)), ...
+            'Interpreter', 'none');
+        hold off;
+        drawnow limitrate;
 
         if ~encontrado
 
@@ -181,46 +207,31 @@ try
 
             apoloUpdate();
 
-            % Leer odometria y balizas
             odoCurr = apoloGetOdometry(cfgNav.nombreRobot);
             lm = apoloGetLaserLandMarks(cfgNav.nombreLaser);
 
-            % Actualizar estimacion mediante EKF
             [Xk, Pk, odoPrev] = EKF( ...
                 Xk, Pk, odoPrev, odoCurr, ...
                 lm, balizasMapa, alpha_d, alpha_th, ...
                 R_dist, R_ang);
 
-            % Guardar trayectoria estimada
             trayectoriaEKF(end+1,:) = Xk';
-
             posicionEKF = Xk(1:2)';
             thetaEKF = Xk(3);
 
-            % Comprobar si ha llegado al punto actual
             errorDestino = norm(objetivoXY - posicionEKF);
-
             if errorDestino <= cfgNav.radioLlegada
-
                 puntoAlcanzado = true;
-
-                % Detener Marvin
                 apoloMoveMRobot(cfgNav.nombreRobot, [0,0], cfgNav.dt);
                 apoloUpdate();
-
-                fprintf('\nPUNTO %d ALCANZADO.\n', p);
-                fprintf('Error de llegada: %.3f m\n', errorDestino);
-
+                fprintf('\nPUNTO %d ALCANZADO (error: %.3f m)\n', p, errorDestino);
                 break;
-
             end
 
-            % Calcular velocidades con el controlador
             [v, omega] = controlador( ...
                 posicionEKF, thetaEKF, ...
                 caminoXY, objetivoXY, cfgNav);
 
-            % Enviar movimiento al simulador
             movimientoCorrecto = apoloMoveMRobot( ...
                 cfgNav.nombreRobot, [v, omega], cfgNav.dt);
 

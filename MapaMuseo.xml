@@ -1,7 +1,7 @@
 <root>
 <World>
 <!--  Información del proyecto y matrículas -->
-<WorldInfo name="Almacen Logistico - GyNR UPM">
+<WorldInfo name="Museo 3x3 - GyNR UPM">
 <RegisterNumber number="250827"/>
 <RegisterNumber number="261203"/>
 <RegisterNumber number="261020"/>
@@ -1213,31 +1213,6 @@
 <position>{0.1,0,0.4}</position>
 <colour r="0" g="1" b="0"/>
 </LMS100Sim>
-<UltrasonicSensor name="uc0" linkTo="$Marvin$" conusAngle="0.35">
-<orientation>{0,0,0.0000}</orientation>
-<position>{0.22,0.00,0.35}</position>
-<colour r="0" g="0" b="1"/>
-</UltrasonicSensor>
-<UltrasonicSensor name="ul1" linkTo="$Marvin$" conusAngle="0.35">
-<orientation>{0,0,0.7854}</orientation>
-<position>{0.18,0.18,0.35}</position>
-<colour r="0" g="0" b="1"/>
-</UltrasonicSensor>
-<UltrasonicSensor name="ur1" linkTo="$Marvin$" conusAngle="0.35">
-<orientation>{0,0,-0.7854}</orientation>
-<position>{0.18,-0.18,0.35}</position>
-<colour r="0" g="0" b="1"/>
-</UltrasonicSensor>
-<UltrasonicSensor name="ul2" linkTo="$Marvin$" conusAngle="0.35">
-<orientation>{0,0,1.5708}</orientation>
-<position>{0.00,0.22,0.35}</position>
-<colour r="0" g="0" b="1"/>
-</UltrasonicSensor>
-<UltrasonicSensor name="ur2" linkTo="$Marvin$" conusAngle="0.35">
-<orientation>{0,0,-1.5708}</orientation>
-<position>{0.00,-0.22,0.35}</position>
-<colour r="0" g="0" b="1"/>
-</UltrasonicSensor>
 <!--  ==================== 10 BALIZAS REFLECTANTES OPTIMIZADAS ====================  -->
 <LandMark name="LM1" mark_id="1">
 <position>{7.70,1.00,0.4}</position>

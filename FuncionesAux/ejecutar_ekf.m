@@ -45,6 +45,7 @@ for k = 1:N
         yb = balizas_mapa(idx_m, 3);
         dx = xb - xL; dy = yb - yL;
         q = dx^2 + dy^2; d_est = sqrt(q);
+        if d_est < 1e-6, continue; end
         ang_est = atan2(dy, dx) - X_pred(3);
 
         if strcmp(cfg.modo, 'dist_ang')
@@ -74,7 +75,9 @@ for k = 1:N
         Wk = P_pred * H' / Sk;
         Xk = X_pred + Wk * Yk;
         Xk(3) = atan2(sin(Xk(3)), cos(Xk(3)));
-        Pk = (eye(3) - Wk * H) * P_pred;
+        I_WH = eye(3) - Wk * H;
+        Pk = I_WH * P_pred * I_WH' + Wk * Rk * Wk';
+        Pk = 0.5 * (Pk + Pk');
     else
         Xk = X_pred;
         Pk = P_pred;
